@@ -1,0 +1,10 @@
+{
+  "id": "02-ref-dspark3090",
+  "base_version": "v1.1.93",
+  "gpu": [0, 1, 2],
+  "args": ["--max-context", "131072", "--tp", "2", "--dspark", "on", "--ablate-default", "off"],
+  "env": {
+    "DS4_SPLIT": "20,20,0",
+    "MAYA_DS4_DRAFT_GPU": "2"
+  }
+}

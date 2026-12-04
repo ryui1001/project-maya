@@ -1,0 +1,7 @@
+{
+  "id": "00-baseline-3gpu",
+  "base_version": "v1.1.93",
+  "gpu": [0, 1, 2],
+  "args": ["--max-context", "131072", "--tp", "2", "--dspark", "on", "--ablate-default", "off"],
+  "env": {}
+}

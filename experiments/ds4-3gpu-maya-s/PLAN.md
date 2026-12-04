@@ -1,0 +1,47 @@
+# DeepSeek-V4.1-Flash-1017 (Maya-S) 3-GPU Optimization Plan
+
+## 1. Target & Environment
+
+- **Host**: `struct-neumann` (Ubuntu Linux 7.0.0-44-generic)
+- **CPU / RAM**: AMD EPYC 7402P (24c/48t, 4 NUMA nodes, AVX2), 123 GiB RAM (~112 GiB available)
+- **GPUs (120 GB VRAM total)**:
+  - GPU 0: NVIDIA RTX A6000 48 GB (NUMA 3, NVLink `NV4` to GPU 1)
+  - GPU 1: NVIDIA RTX A6000 48 GB (NUMA 2, NVLink `NV4` to GPU 0)
+  - GPU 2: NVIDIA GeForce RTX 3090 24 GB (NUMA 1, `SYS` to GPU 0/1)
+- **Driver / CUDA**: NVIDIA 595.99.02, CUDA 13.5.37 (`sm_86`)
+- **Model**: `DeepSeek-V4.1-Flash-1017` `Maya-S` (178.2 GB in memory + 8.0 GB DSpark + 161.3 GB Engram on NVMe), `context=131072` (128K), `DSpark=on`
+- **Base Commit**: `v1.1.93` (`4c85ea5b`)
+- **Goal**: Maximize decode (target **70+ tok/s**) and prefill (2K / 8K / long-context) without quality regression (lossless by default; any lossy trade must be explicitly labeled).
+
+## 2. Experiment & Repository Rules (Non-Negotiable)
+
+1. **Protect Existing Setup**: Keep `/home/inui/デスクトップ/interests/local_llm/maya` untouched as the clean reference. All tuning happens in `maya-ds4-opt` on branch `opt/3gpu-ds4-maya-s` (`main` tracks `upstream/main`).
+2. **One Change Per Experiment**: Every experiment changes exactly one lever (env var, CLI flag, or isolated code patch) and saves its own config under `configs/NN-<slug>.json`.
+3. **Noise-Controlled Measurement**:
+   - Run only on a quiet machine (no compute processes on GPUs 0–2, RustDesk disconnected, `systemd-oomd` stopped).
+   - Official harness: `./maya.sh --bench --plain --config <cfg>` (3 × 256-token greedy decode + 3 × 2K/8K prefill).
+   - **Accept Criteria**: Before promoting a candidate to `best-config.json`, verify with interleaved `control -> candidate -> control` (or repeat confirmation) that it beats neighboring controls on the target metric without regressing other metrics by more than ~3%.
+4. **Log Everything (Including Failures)**: Record every run — accepted or rejected — in both `PLAN.md` and `ledger.jsonl`, with exact metrics, verdict, and root cause. Never re-run a rejected experiment without a new hypothesis.
+5. **GitHub Sync & Hygiene**: Commit and push each completed experiment (`PLAN.md`, `ledger.jsonl`, `configs/`, and any `src/ds4/` patch) to `origin/opt/3gpu-ds4-maya-s`. Never commit secrets, model weights, `.venv`, `build/`, or raw multi-MB logs.
+
+## 3. Experiment Ledger Summary
+
+| ID | Date | Change | Decode med (min–max) | Prefill 2K | Prefill 8K | DSpark acc | VRAM slots / CPU lane | Verdict | Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `00-baseline-3gpu` | 2026-12-04 | Stock `v1.1.93`, GPUs `[0,1,2]`, 128K, DSpark on | **64.9** (39.7–65.0) | 443 | **1,040** | 88% | 9,038 / 6.0–12.3% | **BASELINE (BEST)** | `tp 2->1`, load 120 s, RAM 70.8 GB |
+| `01-ref-2gpu` | 2026-12-04 | GPUs `[0,1]` (A6000×2 only) | 37.8 (35.9–42.9) | 364 | 984 | 87% | 7,192 / ~24.5% | REJECT (REF) | RAM 90.7 GB, load 245 s; 3090's 24 GB is critical |
+| `02-ref-dspark3090` | 2026-12-04 | `DS4_SPLIT=20,20,0` + `MAYA_DS4_DRAFT_GPU=2` | 36.0 (35.3–42.1) | **467** | 1,034 | 86% | 7,747 / 14.4–22.5% | REJECT | 13.8 GB on 3090 left idle + NUMA `SYS` draft hop |
+
+## 4. Planned Queue (3-GPU Full-Expert Base)
+
+### Phase 1: Config & Runtime Levers (No Code Edits)
+- [ ] `03-calibrate`: Run `./maya.sh --calibrate` to sweep `--cpu-threads` and split/lane parameters on EPYC 7402P.
+- [ ] `04-arena-thp`: Test `MAYA_DS4_ARENA_THP=1` (Transparent Huge Pages for the 70.8 GB RAM expert arena).
+- [ ] `05-cpu-threads-sweep`: Focused sweep around the optimal EPYC 7402P thread count (e.g., 16 / 20 / 24 vs default 12).
+- [ ] `06-prefill-chunk`: Sweep `--prefill-chunk` (4096 vs 8192 vs 16384) and `DS4_RING_MB` for prefill throughput.
+- [ ] `07-dspark-conf`: Test `--dspark-conf` and `MAYA_DS4_DRAFT_GPU=2` *with* layers still on GPU 2 (e.g., `DS4_SPLIT=16,17,7` or `17,17,6`) so 3090 VRAM stays full while A6000 #0 gains +7.85 GB.
+
+### Phase 2: Engine Source Optimizations (`src/ds4/`)
+- [ ] Profile dominant decode/prefill bottlenecks (`maya-bench` timings + `nsys` / CUDA events).
+- [ ] Evaluate NVLink (`NV4`) P2P activation transfer between GPU 0 and GPU 1 (layers 13->14 boundary).
+- [ ] Evaluate 4-NUMA-node aware CPU expert placement / thread pinning on EPYC 7402P.
