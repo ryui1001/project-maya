@@ -22,7 +22,8 @@
    - Official harness: `./maya.sh --bench --plain --config <cfg>` (3 × 256-token greedy decode + 3 × 2K/8K prefill).
    - **Accept Criteria**: Before promoting a candidate to `best-config.json`, verify with interleaved `control -> candidate -> control` (or repeat confirmation) that it beats neighboring controls on the target metric without regressing other metrics by more than ~3%.
 4. **Log Everything (Including Failures)**: Record every run — accepted or rejected — in both `PLAN.md` and `ledger.jsonl`, with exact metrics, verdict, and root cause. Never re-run a rejected experiment without a new hypothesis.
-5. **GitHub Sync & Hygiene**: Commit and push each completed experiment (`PLAN.md`, `ledger.jsonl`, `configs/`, and any `src/ds4/` patch) to `origin/opt/3gpu-ds4-maya-s`. Never commit secrets, model weights, `.venv`, `build/`, or raw multi-MB logs.
+5. **Safe Build Rule**: After any `src/` edit or revert, never rely on `maya.sh`'s uncapped parallel auto-rebuild (48 threads can OOM on 123 GB RAM); always build explicitly beforehand with `ninja -j 4` (peak RAM ~15–20 GB).
+6. **GitHub Sync & Hygiene**: Commit and push each completed experiment (`PLAN.md`, `ledger.jsonl`, `configs/`, and any `src/ds4/` patch) to `origin/opt/3gpu-ds4-maya-s`. Never commit secrets, model weights, `.venv`, `build/`, or raw multi-MB logs.
 
 ## 3. Experiment Ledger Summary
 
@@ -122,3 +123,12 @@
 - **Key Insight for Next Stage (85+ tok/s Decode)**:
   1. `--prefill-chunk 8192` trades ~2.8 GB of scratch VRAM (~233–258 fewer VRAM experts: `6,949` vs `6,716` on CPU lane) for +150–210 tok/s on 8K prefill. Testing `MAYA_DS4_Q8MV_TC=1` at `chunk=4096` (or reclaiming scratch VRAM) can check the pure Decode ceiling without losing those 233 VRAM experts.
   2. Built-in flags do **not** address `down + post` (**43.19 ms = 57.6%** of decode window). Breaking 85+ tok/s median decode requires targeted C++/CUDA kernel optimization in `src/ds4/` on `down + post` (plus Stage C `--profile-run` corpus profiling + 32K/64K/112K long-context gate for `20-q8mv-tc`).
+
+### 8.3 Stage B Long-Context Stability & Speed Gate (`20-q8mv-tc`, 2026-12-05)
+- **Zero OOMs, 3/3 Exact Needle Match, VRAM free steady at `0.9 / 0.8 / 0.7 GB` across all three lengths**:
+
+| Case | Prompt Tokens | Phase 1 (`chunk=4096`) Prefill / TTFT / Decode | `20-q8mv-tc` (`chunk=8192` + `Q8MV_TC=1`) Prefill / TTFT / Decode | Prefill Speedup | CPU Lane | Needle |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `32k_depth50` | 31,892 | 924.6 tok/s / 34.6 s / 39.0 tok/s | **1,289.3 tok/s** / **24.8 s** / **41.7 tok/s** | **+39.4%** (-9.8 s) | 0.2% | **PASS** |
+| `64k_depth50` | 63,704 | 917.1 tok/s / 69.6 s / 55.3 tok/s | **1,357.7 tok/s** / **47.1 s** / 50.8 tok/s | **+48.0%** (-22.5 s) | 0.0% | **PASS** |
+| `112k_depth80` | 111,623 | 695.5 tok/s / 160.7 s / 57.6 tok/s | **1,236.0 tok/s** / **90.6 s** / **58.4 tok/s** | **+77.7%** (-70.1 s) | 0.0% | **PASS** |

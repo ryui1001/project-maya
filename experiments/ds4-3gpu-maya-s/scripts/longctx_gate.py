@@ -146,7 +146,7 @@ def main():
     )
     results = []
     try:
-        load_s = wait_ready(timeout_s=300)
+        load_s = wait_ready(timeout_s=600)
         print(f"SERVER_READY in {load_s:.1f}s", flush=True)
         for label, toks, depth in [
             ("32k_depth50", 32000, 0.50),
