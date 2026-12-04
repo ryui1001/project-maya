@@ -36,6 +36,10 @@
 | `05-ctrl-clean-profile` | 2026-12-04 | Clean 60 KB profile + `--profile-readonly` | 62.6 (37.1–63.7) | 447 | 882 | 91% | 9,038 / — | CONTROL | Confirmed shipped 60 KB profile restores 62.6 tok/s |
 | `06-tp-gguf-uneven` | 2026-12-04 | `MAYA_DS4_TP_GGUF_UNEVEN=1` | 56.6 (35.2–60.5) | 504 | 918 | 87% | TP=2 + spread | MIXED | 2K prefill +12.8%, 8K +4.1%; host-mapped AR |
 | `07-tp-uneven-p2p` | 2026-12-04 | `MAYA_DS4_TP_GGUF_UNEVEN=1` + `DS4_AR_P2P=1` | **63.1** (40.6–**71.3**) | **510** | 910 | 90% | TP=2 (BAR1 256M) | **PROMISING** | **71.3 tok/s peak**; BIOS `BAR1=256 MiB` blocked NVLink P2P! |
+| `08-numa4` | 2026-12-04 | `DS4_COPY_NUMA=4` | **72.6** (**50.5–85.1**) | 410 | 796 | 90% | 4 NUMA parts | **WIN (DECODE)** | **+16% median, +36% min, 85.1 peak!** All 4 EPYC NUMA nodes unlocked; slight 8K prefill dip |
+| `09-dspark8` | 2026-12-04 | `DS4_DSPARK_MAX=8` | 60.0 (40.6–69.8) | 443 | 892 | 86% | — | REJECT | Peak 69.8 but median 60.0 < 62.6 |
+| `10-indextc-router2` | 2026-12-04 | `DS4_INDEX_TC=1` + `DS4_ROUTER_ROWS=2` | 62.2 (42.1–72.7) | **474** | **897** | 86% | — | **WIN (PREFILL)** | 2K +6.0%, 8K +1.7%, decode peak 72.7 |
+| `11-chunk8k-ringauto` | 2026-12-04 | `--prefill-chunk 8192` + `DS4_RING_MB=auto` | 57.5 (38.7–64.6) | 389 | 899 | 85% | — | REJECT | Larger ring reduced VRAM expert slots |
 
 
 ### Measurement Finding (2026-12-04)
