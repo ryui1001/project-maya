@@ -165,3 +165,18 @@
   - `routing + shared expert`: **`6.39 ms` (9.4%)**
   - `waiting for CPU lane`: **`0.49 ms` (0.7%)** (GPU0/GPU1: `0.010 ms` — completely hidden!)
 - **`29-attn-pf` (`MAYA_DS4_ATTN_PF=7`)**: Decode **80.2** (53.8–**97.5** peak), 2K 510, 8K 1,041 → **REJECTED** (median regressed -6.0 tok/s on Ampere).
+
+### 8.6 Stage B3: `src/ds4/ds4_iq.cu` Persistent Grid for `IQ2_XXS` / `IQ3_XXS` / `IQ3_S` (2026-12-05)
+
+| ID | Change | Decode med (min–max) | Prefill 2K | Prefill 8K | DSpark acc | Verdict |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `26-ar2-late-part` | Pre-Control (Current Best) | **86.2** (52.8–**96.6**) | **523** | **1,054** | 88% | CONTROL |
+| `30-iq-persist-all` | `MAYA_DS4_IQ_PERSIST_ALL=1` (`IQ2_XXS`+PAIR, `IQ3_XXS`, `IQ3_S`) | 82.9 (51.6–96.3) | 490 | 990 | 88% | **REJECT (REVERTED)** |
+| `31-ctrl-26-post` | Post-Control (`26-ar2-late-part`) | 84.6 (52.5–94.6) | 497 | 1,002 | 86% | CONTROL |
+| `32-iq-persist-prof` | `30` + `DS4_PROF=1` | 79.9 (52.5–90.8) | 458 | 965 | 85% | PROFILE |
+
+- **Key Diagnostic Finding (`32-iq-persist-prof` vs `28-prof-26`)**:
+  - **A6000 #0 (TP=2, `n_ff=1024/1280`)** `down + post`: `15.37 ms` → **`14.78 ms` (-0.59 ms, -3.8%)**
+  - **A6000 #1 (TP=2, `n_ff=1024/1280`)** `down + post`: `15.97 ms` → **`15.20 ms` (-0.77 ms, -4.8%)**
+  - **RTX 3090 (non-TP, `n_ff=2304`)** `down + post`: `8.67 ms` → **`11.03 ms` (+2.36 ms, +27.2% regression!)**
+- **Conclusion**: Patch reverted cleanly from `src/ds4/ds4_iq.cu`. If revisited, persistent grid for small-codebook IQ types should be gated strictly to TP=2 (`n_ff <= 1280`) GPUs only, never non-TP `n_ff=2304` GPUs.
