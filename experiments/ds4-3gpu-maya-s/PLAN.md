@@ -82,3 +82,14 @@
 | `32k_depth50` | 31,948 | 34.6 s | **924.6 tok/s** | 39.0 tok/s (cold) | 0.2% | **PASS** |
 | `64k_depth50` | 63,718 | 69.6 s | **917.1 tok/s** | **55.3 tok/s** | 0.0% | **PASS** |
 | `112k_depth80` | 111,561 | 160.7 s | **695.5 tok/s** | **57.6 tok/s** | 0.0% | **PASS** |
+
+## 7. Stage A: NVLink P2P AllReduce BAR1-Bypass A/B (2026-12-04)
+
+| ID | Change | Decode med (min–max) | Prefill 2K | Prefill 8K | DSpark acc | Verdict |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `15-ctrl-r1024` | Pre-Control (Phase 1 Best + `--reserve-mib 1024`) | **77.9** (53.1–90.9) | 516 | 896 | 86% | CONTROL |
+| `16-nvlink-p2p` | `DS4_AR_P2P=1` + NVLink `nativeAtomic` BAR1 bypass | 77.5 (49.0–89.0) | 498 | **955** | 85% | **REJECT** |
+| `17-ctrl-r1024-post` | Post-Control (Phase 1 Best + `--reserve-mib 1024`) | 75.5 (52.8–88.7) | **564** | 943 | 85% | CONTROL |
+
+- **Finding**: NVLink P2P AllReduce (`338.2 MB` buffers on GPU 0) functioned cleanly without BIOS ReBAR (no hang/error), lifting 8K prefill slightly to 955 tok/s. However, decode (77.5 vs 77.9/75.5, min 49.0) and 2K prefill (498 vs 516/564) failed to beat both neighboring controls — likely because `DS4_AR2=1` already hides most host-AR latency and 338 MB of AR buffers reduced GPU 0 expert slots. Patch reverted cleanly from `src/ds4/ds4_model.cu`.
+- **Next (Stage B)**: Run `DS4_PROF=1` + `DS4_PREFILL_STATS=1` + `DS4_CPU_STATS=1` on `best-config.json` to measure the exact millisecond breakdown before writing any further code patches.
