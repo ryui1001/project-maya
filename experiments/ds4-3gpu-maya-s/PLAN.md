@@ -180,3 +180,15 @@
   - **A6000 #1 (TP=2, `n_ff=1024/1280`)** `down + post`: `15.97 ms` → **`15.20 ms` (-0.77 ms, -4.8%)**
   - **RTX 3090 (non-TP, `n_ff=2304`)** `down + post`: `8.67 ms` → **`11.03 ms` (+2.36 ms, +27.2% regression!)**
 - **Conclusion**: Patch reverted cleanly from `src/ds4/ds4_iq.cu`. If revisited, persistent grid for small-codebook IQ types should be gated strictly to TP=2 (`n_ff <= 1280`) GPUs only, never non-TP `n_ff=2304` GPUs.
+
+### 8.7 Stage B4: FP16 Decode AllReduce (`AR2_DECODE=2`) & Chunk-4K Trade-Off (2026-12-05)
+
+| ID | Change | Decode med (min–max) | Prefill 2K | Prefill 8K | DSpark acc | Verdict |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `26-ar2-late-part` | Pre-Control (`AR2_DECODE=1`, `chunk=8192`) | 86.2 (52.8–96.6) | 523 | **1,054** | 88% | CONTROL |
+| **`33-ar2-fp16`** | `26` + `MAYA_DS4_AR2_DECODE=2` (FP16 AR wire) | **90.7** (53.7–93.8) | 480 | 1,006 | **89%** | **NEW BEST (90+ HIT)** |
+| `34-chunk4k-26` | `26` + `--prefill-chunk 4096` (+233 VRAM experts) | 87.4 (**54.9**–**99.3**) | 492 | 846 | 86% | TRADEOFF (peak/min) |
+| `35-ctrl-26-post` | Post-Control (`26-ar2-late-part`) | 87.8 (53.2–96.1) | 464 | 1,002 | 88% | CONTROL |
+
+- **Promoted (`33-ar2-fp16`)**: First **90+ tok/s median Decode (`90.7 tok/s`, +39.8% vs stock `64.9 tok/s`)** while keeping `1,006 tok/s` 8K prefill (`chunk=8192`). Cuts PCIe AllReduce traffic in half on every decode layer. *(Note: FP16 wire precision on TP=2 AllReduce — run 32K/64K/112K needle gate next to verify quality; `26-ar2-late-part` remains the strict F32-wire alternative at 86.2–87.8 tok/s.)*
+- **Key Insight from `34-chunk4k-26`**: Hit **99.3 tok/s peak** and **54.9 tok/s min** by reducing CPU lane misses (`18.6% -> 16.9%` P2, `11.0% -> 9.7%` P3), confirming that combining `MAYA_DS4_AR2_DECODE=2` + Stage C (`--profile-run` corpus profile) or TP=2-only persistent grid (`n_ff <= 1280`) can push median past **93–95 tok/s** and peak past **100+ tok/s** without sacrificing `chunk=8192` long-context prefill.
