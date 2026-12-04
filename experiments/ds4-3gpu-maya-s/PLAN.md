@@ -132,3 +132,18 @@
 | `32k_depth50` | 31,892 | 924.6 tok/s / 34.6 s / 39.0 tok/s | **1,289.3 tok/s** / **24.8 s** / **41.7 tok/s** | **+39.4%** (-9.8 s) | 0.2% | **PASS** |
 | `64k_depth50` | 63,704 | 917.1 tok/s / 69.6 s / 55.3 tok/s | **1,357.7 tok/s** / **47.1 s** / 50.8 tok/s | **+48.0%** (-22.5 s) | 0.0% | **PASS** |
 | `112k_depth80` | 111,623 | 695.5 tok/s / 160.7 s / 57.6 tok/s | **1,236.0 tok/s** / **90.6 s** / **58.4 tok/s** | **+77.7%** (-70.1 s) | 0.0% | **PASS** |
+
+### 8.4 Stage B2: TP=2 Decode AllReduce & Late-Part Overlap (2026-12-05)
+
+| ID | Change | Decode med (min–max) | Prefill 2K | Prefill 8K | DSpark acc | Verdict |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `20-q8mv-tc` | Pre-Control (`chunk=8192` + `Q8MV_TC=1`) | 77.3 (52.4–92.1) | **559** | 1,047 | 86% | CONTROL |
+| `25-ar2-decode` | `20` + `MAYA_DS4_AR2_DECODE=1` (bit-exact) | 80.2 (**53.9**–92.9) | 486 | 1,008 | 85% | WIN (SUPERSEDED) |
+| **`26-ar2-late-part`** | `25` + `MAYA_DS4_MOE_LATE_PART=1` + `MAYA_DS4_LATE_POST=1` | **86.2** (52.8–**96.6**) | 523 | **1,054** | 88% | **NEW BEST (85+ GOAL HIT)** |
+| `27-ctrl-20-post` | Post-Control (`20-q8mv-tc`) | 78.2 (49.4–89.3) | 469 | 1,008 | 86% | CONTROL |
+
+- **Promoted (`26-ar2-late-part`)**: Surpassed the **85+ tok/s median Decode** goal (**86.2 tok/s median, 96.6 tok/s peak**, **+10.8%** vs neighboring controls `77.3`/`78.2`, **+32.8%** vs stock `64.9 tok/s`) and set a new **Prefill 8K all-time record (`1,054 tok/s`)**!
+- **Why it worked**: `MAYA_DS4_AR2_DECODE=1` enables the pipelined TP=2 AllReduce kernel on decode windows (+2.5 tok/s bit-exact), and `MAYA_DS4_MOE_LATE_PART=1` + `MAYA_DS4_LATE_POST=1` lets GPUs 0 & 1 sum their VRAM expert partials via AllReduce *while* the CPU lane computes, adding the host partial in F32 afterward (+6.0 tok/s more). (Note: tiny F32 summation order change vs strict bit-exact; lossless quality — will verify with 32K/64K/112K needle gate).
+- **Next (Stage B3 / Stage C)**:
+  1. Re-profile `26-ar2-late-part` (`DS4_PROF=1`) to see the updated millisecond breakdown now that TP=2 AllReduce + CPU-wait stall has been overlapped.
+  2. Target `src/ds4/ds4_iq.cu` (`gate_up_kernel` / `down_kernel` — `DS4_IQ_PERSIST` is already auto-on for `sm_86`, so investigate `RW`/`RP`/`AH` & occupancy tuning for `sm_86`) and/or `MAYA_DS4_ATTN_PF` / Stage C `--profile-run` corpus profile + 32K/64K/112K gate.

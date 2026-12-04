@@ -132,6 +132,8 @@ def run_case(label: str, target_tokens: int, depth_frac: float):
 
 def main():
     env = os.environ.copy()
+    env.pop("DISPLAY", None)
+    env.pop("WAYLAND_DISPLAY", None)
     ld = f"{OPT}/cuda-compat/lib:{CU13}/lib"
     env["LD_LIBRARY_PATH"] = f"{ld}:{env['LD_LIBRARY_PATH']}" if env.get("LD_LIBRARY_PATH") else ld
     # Start server using maya-ds4-opt/maya-ds4.json (Phase 1 Winner)

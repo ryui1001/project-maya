@@ -1,0 +1,70 @@
+{
+ "exe": "/home/inui/デスクトップ/interests/local_llm/maya-ds4-opt/build/maya-ds4",
+ "args": [
+  "--pack",
+  "/home/inui/デスクトップ/interests/local_llm/maya-models/DeepSeek-V4.1-Flash-1017-GGUF/Maya-S/maya-ds4",
+  "--max-context",
+  "131072",
+  "--tp",
+  "2",
+  "--ablate",
+  "/home/inui/デスクトップ/interests/local_llm/maya-models/refusal-directions/DeepSeek-V4.1-Flash-refusal-direction.gguf",
+  "--ablate-default",
+  "off",
+  "--dspark",
+  "on",
+  "--reserve-mib",
+  "1024",
+  "--expert-profile",
+  "/home/inui/デスクトップ/interests/local_llm/maya-ds4-opt/data/expert-profile-ds4.bin",
+  "--profile-readonly",
+  "--prefill-chunk",
+  "8192"
+ ],
+ "cwd": "/home/inui/デスクトップ/interests/local_llm/maya-ds4-opt",
+ "tokenizer": "/home/inui/デスクトップ/interests/local_llm/maya-models/DeepSeek-V4.1-Flash-1017-GGUF/Maya-S/maya-ds4/tokenizer",
+ "model_name": "deepseek-v4.1-flash",
+ "gpu": [
+  0,
+  1,
+  2
+ ],
+ "sampling": {
+  "temperature": 1.0,
+  "top_p": 1.0
+ },
+ "reasoning_effort": "high",
+ "lib_dirs": [
+  "/home/inui/デスクトップ/interests/local_llm/reports/rans-hllc-runtime-20261108/llama-toolchain/lib/python3.12/site-packages/nvidia/cu13/lib64"
+ ],
+ "port": 8080,
+ "log": "/home/inui/デスクトップ/interests/local_llm/maya-ds4-opt/maya-ds4.log",
+ "installer": {
+  "family": "deepseek",
+  "models_dir": "/home/inui/デスクトップ/interests/local_llm/maya-models",
+  "quant": "DeepSeek-V4.1-Flash-1017",
+  "ds4_quant": "maya-s",
+  "model_dir": "/home/inui/デスクトップ/interests/local_llm/maya-models/DeepSeek-V4.1-Flash-1017-GGUF/Maya-S",
+  "written": "2026-12-04 19:46",
+  "ablate": "loaded",
+  "speed_calibration": {
+   "date": "2026-12-04 19:46",
+   "version": "1.1.93",
+   "skipped": "chosen",
+   "kept": "dspark"
+  }
+ },
+ "ablate": {
+  "file": "/home/inui/デスクトップ/interests/local_llm/maya-models/refusal-directions/DeepSeek-V4.1-Flash-refusal-direction.gguf",
+  "model": "DeepSeek-V4.1-Flash",
+  "fitted_on": "Maya-S"
+ },
+ "env": {
+  "DS4_COPY_NUMA": "4",
+  "MAYA_DS4_TP_GGUF_UNEVEN": "1",
+  "DS4_INDEX_TC": "1",
+  "DS4_ROUTER_ROWS": "2",
+  "MAYA_DS4_Q8MV_TC": "1",
+  "MAYA_DS4_AR2_DECODE": "1"
+ }
+}
