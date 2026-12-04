@@ -147,3 +147,21 @@
 - **Next (Stage B3 / Stage C)**:
   1. Re-profile `26-ar2-late-part` (`DS4_PROF=1`) to see the updated millisecond breakdown now that TP=2 AllReduce + CPU-wait stall has been overlapped.
   2. Target `src/ds4/ds4_iq.cu` (`gate_up_kernel` / `down_kernel` — `DS4_IQ_PERSIST` is already auto-on for `sm_86`, so investigate `RW`/`RP`/`AH` & occupancy tuning for `sm_86`) and/or `MAYA_DS4_ATTN_PF` / Stage C `--profile-run` corpus profile + 32K/64K/112K gate.
+
+### 8.5 Stage B3 Prep: `26-ar2-late-part` Long-Context Gate, Re-Profile & `MAYA_DS4_ATTN_PF` (2026-12-05)
+
+- **Long-Context Stability & Speed Gate (`26-ar2-late-part`, 3/3 Exact Needle Match, Zero OOM)**:
+
+| Case | Prompt Tokens | `20-q8mv-tc` Prefill / Decode | `26-ar2-late-part` Prefill / TTFT / Decode | Needle |
+| :--- | :--- | :--- | :--- | :--- |
+| `32k_depth50` | 31,850 | 1,289.3 / 41.7 tok/s | 1,215.6 tok/s / 26.2 s / 40.7 tok/s | **PASS** |
+| `64k_depth50` | 63,695 | 1,357.7 / 50.8 tok/s | 1,289.9 tok/s / 49.4 s / **55.0 tok/s** | **PASS** |
+| `112k_depth80` | 111,453 | 1,236.0 / 58.4 tok/s | 1,210.3 tok/s / 92.1 s / **61.2 tok/s** | **PASS** |
+
+- **Updated Millisecond Breakdown (`28-prof-26`, `86.6` tok/s median, `53.6`–`95.2`, DSpark 84%)**:
+  - Total GPU per window: **`74.99 ms` → `67.71 ms` (-9.7%)**
+  - `down + post` (`win_experts` + AR + `hc_post`): **`40.01 ms` (59.1%)** (GPU0 `15.37 ms`, GPU1 `15.97 ms`, GPU2 `8.67 ms`)
+  - `attention`: **`20.03 ms` (29.6%)** (GPU0 `8.62 ms`, GPU1 `8.64 ms`)
+  - `routing + shared expert`: **`6.39 ms` (9.4%)**
+  - `waiting for CPU lane`: **`0.49 ms` (0.7%)** (GPU0/GPU1: `0.010 ms` — completely hidden!)
+- **`29-attn-pf` (`MAYA_DS4_ATTN_PF=7`)**: Decode **80.2** (53.8–**97.5** peak), 2K 510, 8K 1,041 → **REJECTED** (median regressed -6.0 tok/s on Ampere).
