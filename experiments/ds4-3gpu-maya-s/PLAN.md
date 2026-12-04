@@ -33,6 +33,9 @@
 | `02-ref-dspark3090` | 2026-12-04 | `DS4_SPLIT=20,20,0` + `MAYA_DS4_DRAFT_GPU=2` | 36.0 (35.3–42.1) | **467** | 1,034 | 86% | 7,747 / 14.4–22.5% | REJECT | 13.8 GB on 3090 left idle + NUMA `SYS` draft hop |
 | `03-arena-thp` | 2026-12-04 | `MAYA_DS4_ARENA_THP=1` | 46.4 (46.2–59.6) | 469 | 922 | 87% | 8,977 / 9.4–14.8% | REJECT | 2K prefill +5.9% & load 115s, but 8K -11% & decode dropped; found `expert-profile.bin` drifted (60K→65K) |
 | `04-cpu-threads-24` | 2026-12-04 | `--cpu-threads 24 --profile-readonly` | 44.9 (44.7–54.0) | **480** | 933 | 85% | 8,977 / — | REJECT | Engine still capped at `cpu_threads=12` (2 NUMA parts); confirms 65K mutated profile degraded decode vs clean 60K profile |
+| `05-ctrl-clean-profile` | 2026-12-04 | Clean 60 KB profile + `--profile-readonly` | 62.6 (37.1–63.7) | 447 | 882 | 91% | 9,038 / — | CONTROL | Confirmed shipped 60 KB profile restores 62.6 tok/s |
+| `06-tp-gguf-uneven` | 2026-12-04 | `MAYA_DS4_TP_GGUF_UNEVEN=1` | 56.6 (35.2–60.5) | 504 | 918 | 87% | TP=2 + spread | MIXED | 2K prefill +12.8%, 8K +4.1%; host-mapped AR |
+| `07-tp-uneven-p2p` | 2026-12-04 | `MAYA_DS4_TP_GGUF_UNEVEN=1` + `DS4_AR_P2P=1` | **63.1** (40.6–**71.3**) | **510** | 910 | 90% | TP=2 (BAR1 256M) | **PROMISING** | **71.3 tok/s peak**; BIOS `BAR1=256 MiB` blocked NVLink P2P! |
 
 
 ### Measurement Finding (2026-12-04)

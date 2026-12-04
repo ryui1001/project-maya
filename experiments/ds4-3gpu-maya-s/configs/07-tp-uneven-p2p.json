@@ -1,0 +1,7 @@
+{
+  "id": "07-tp-uneven-p2p",
+  "base_version": "v1.1.93",
+  "gpu": [0, 1, 2],
+  "args": ["--max-context", "131072", "--tp", "2", "--dspark", "on", "--ablate-default", "off", "--expert-profile", "data/expert-profile-ds4.bin", "--profile-readonly"],
+  "env": {"MAYA_DS4_TP_GGUF_UNEVEN": "1", "DS4_AR_P2P": "1", "DS4_AR_P2P_LOG": "1"}
+}
