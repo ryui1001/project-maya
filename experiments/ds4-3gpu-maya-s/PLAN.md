@@ -31,6 +31,13 @@
 | `00-baseline-3gpu` | 2026-12-04 | Stock `v1.1.93`, GPUs `[0,1,2]`, 128K, DSpark on | **64.9** (39.7–65.0) | 443 | **1,040** | 88% | 9,038 / 6.0–12.3% | **BASELINE (BEST)** | `tp 2->1`, load 120 s, RAM 70.8 GB |
 | `01-ref-2gpu` | 2026-12-04 | GPUs `[0,1]` (A6000×2 only) | 37.8 (35.9–42.9) | 364 | 984 | 87% | 7,192 / ~24.5% | REJECT (REF) | RAM 90.7 GB, load 245 s; 3090's 24 GB is critical |
 | `02-ref-dspark3090` | 2026-12-04 | `DS4_SPLIT=20,20,0` + `MAYA_DS4_DRAFT_GPU=2` | 36.0 (35.3–42.1) | **467** | 1,034 | 86% | 7,747 / 14.4–22.5% | REJECT | 13.8 GB on 3090 left idle + NUMA `SYS` draft hop |
+| `03-arena-thp` | 2026-12-04 | `MAYA_DS4_ARENA_THP=1` | 46.4 (46.2–59.6) | 469 | 922 | 87% | 8,977 / 9.4–14.8% | REJECT | 2K prefill +5.9% & load 115s, but 8K -11% & decode dropped; found `expert-profile.bin` drifted (60K→65K) |
+| `04-cpu-threads-24` | 2026-12-04 | `--cpu-threads 24 --profile-readonly` | 44.9 (44.7–54.0) | **480** | 933 | 85% | 8,977 / — | REJECT | Engine still capped at `cpu_threads=12` (2 NUMA parts); confirms 65K mutated profile degraded decode vs clean 60K profile |
+
+
+### Measurement Finding (2026-12-04)
+- `maya-ds4` updates `expert-profile.bin` at the end of every run unless `--profile-readonly` is passed. After `01-ref-2gpu` and `02-ref-dspark3090`, the profile mutated from 60 KB (shipped `data/expert-profile-ds4.bin`) to 65 KB, shifting VRAM expert slots (9,038 → 8,977) and doubling CPU-lane misses on decode (6.0% → 13.6%).
+- **Updated Rule**: All A/B benchmarks from `05` onward must pass `--expert-profile data/expert-profile-ds4.bin --profile-readonly` so every candidate is compared against an identical, immutable expert placement.
 
 ## 4. Planned Queue (3-GPU Full-Expert Base)
 
