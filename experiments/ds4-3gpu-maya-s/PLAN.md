@@ -192,3 +192,39 @@
 
 - **Promoted (`33-ar2-fp16`)**: First **90+ tok/s median Decode (`90.7 tok/s`, +39.8% vs stock `64.9 tok/s`)** while keeping `1,006 tok/s` 8K prefill (`chunk=8192`). Cuts PCIe AllReduce traffic in half on every decode layer. *(Note: FP16 wire precision on TP=2 AllReduce — run 32K/64K/112K needle gate next to verify quality; `26-ar2-late-part` remains the strict F32-wire alternative at 86.2–87.8 tok/s.)*
 - **Key Insight from `34-chunk4k-26`**: Hit **99.3 tok/s peak** and **54.9 tok/s min** by reducing CPU lane misses (`18.6% -> 16.9%` P2, `11.0% -> 9.7%` P3), confirming that combining `MAYA_DS4_AR2_DECODE=2` + Stage C (`--profile-run` corpus profile) or TP=2-only persistent grid (`n_ff <= 1280`) can push median past **93–95 tok/s** and peak past **100+ tok/s** without sacrificing `chunk=8192` long-context prefill.
+
+## 9. Final Verified Configuration & Overall Progression (2026-12-05)
+
+### 9.1 Final Long-Context Stability & Speed Gate (`33-ar2-fp16`, 3/3 Exact Needle Match, Zero OOM)
+
+| Case | Prompt Tokens | Phase 1 (`chunk=4096`) Prefill / TTFT / Decode | `20-q8mv-tc` Prefill / Decode | `26-ar2-late-part` Prefill / Decode | **`33-ar2-fp16` (FINAL)** Prefill / TTFT / Decode | 112K/Long Gain vs Phase 1 | Needle |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **32K** | 31,896 | 924.6 / 34.6 s / 39.0 | 1,289.3 / 41.7 | 1,215.6 / 40.7 | **1,241.7** / **25.8 s** / **42.7** | Prefill +34.3%, Decode +9.5% | **PASS** |
+| **64K** | 63,634 | 917.1 / 69.6 s / 55.3 | 1,357.7 / 50.8 | 1,289.9 / 55.0 | **1,310.5** / **48.7 s** / **54.2** | Prefill +42.9% (-20.9 s) | **PASS** |
+| **112K** | 111,457 | 695.5 / 160.7 s / 57.6 | 1,236.0 / 58.4 | 1,210.3 / 61.2 | **1,268.1** / **88.2 s** / **61.5** | **Prefill +82.3% (-72.5 s), Decode +6.8%** | **PASS** |
+
+- VRAM free steady at `CUDA0 0.8 / CUDA1 1.3 / CUDA2 1.0 GB` across all three cases; CPU lane `0.0%` at 112K.
+
+### 9.2 Overall Progression (`DeepSeek-V4.1-Flash-1017 Maya-S`, 128K, DSpark on, 3 GPUs, No BIOS Changes)
+
+| Milestone | Config | Decode med (min–max) | Prefill 2K | Prefill 8K | 112K Prefill / Decode |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Stock Baseline | `00-baseline-3gpu` (`v1.1.93`) | 64.9 (39.7–65.0) | 443 | 1,040 | — |
+| Phase 1 Best | `13-numa4-tp-indextc-router2` + `--reserve-mib 1024` | 78.5 (52.9–93.0) | 537 | 918 | 695.5 / 57.6 |
+| Stage B Best | `20-q8mv-tc` (`+chunk=8192`, `Q8MV_TC=1`) | 77.3 (52.4–92.1) | 559 | 1,047 | 1,236.0 / 58.4 |
+| Stage B2 Best (F32 AR) | `26-ar2-late-part` (`+AR2_DECODE=1`, `MOE_LATE_PART=1`, `LATE_POST=1`) | 86.2–87.8 (52.8–96.6) | 523 | 1,054 | 1,210.3 / 61.2 |
+| **Final Best (FP16 AR)** | **`33-ar2-fp16`** (`MAYA_DS4_AR2_DECODE=2`) | **90.7** (53.7–93.8) (**+39.8%**) | 480 | 1,006 | **1,268.1** / **61.5** |
+
+### 9.3 Daily Usage Commands
+
+- **Launch Final Best (`33-ar2-fp16`, 90.7 tok/s median, 112K verified)**:
+  ```bash
+  cd /home/inui/デスクトップ/interests/local_llm/maya-ds4-opt
+  ./maya.sh --plain --config maya-ds4.json
+  ```
+- **Switch to Strict F32-Wire AllReduce (`26-ar2-late-part`, 86.2–87.8 tok/s median, 112K verified)**:
+  ```bash
+  cd /home/inui/デスクトップ/interests/local_llm/maya-ds4-opt
+  ./maya.sh --plain --config experiments/ds4-3gpu-maya-s/configs/26-ar2-late-part.json
+  ```
+- **Untouched Stock Control**: `/home/inui/デスクトップ/interests/local_llm/maya` remains completely unmodified (`v1.1.93`).

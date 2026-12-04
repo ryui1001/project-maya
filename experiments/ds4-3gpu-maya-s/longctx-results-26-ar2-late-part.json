@@ -1,0 +1,41 @@
+[
+  {
+    "label": "32k_depth50",
+    "target_tokens": 32000,
+    "depth_frac": 0.5,
+    "prompt_tokens": 31850,
+    "completion_tokens": 201,
+    "ttft_s": 26.2,
+    "prefill_tps": 1215.6,
+    "decode_tps": 40.7,
+    "needle": "SIGMA-502731-K9",
+    "needle_found": true,
+    "preview": "SIGMA-502731-K9  The archive is a long, repetitive technical digest spanning thermal-fluid topology optimization, GPU kernel performance, sparse neural routing, memory topology, an"
+  },
+  {
+    "label": "64k_depth50",
+    "target_tokens": 64000,
+    "depth_frac": 0.5,
+    "prompt_tokens": 63695,
+    "completion_tokens": 238,
+    "ttft_s": 49.38,
+    "prefill_tps": 1289.9,
+    "decode_tps": 55.0,
+    "needle": "SIGMA-186247-K9",
+    "needle_found": true,
+    "preview": "SIGMA-186247-K9  The archive is a long, repetitive technical digest spanning many numbered sections, each pairing a primary topic with a secondary note. The dominant themes are: th"
+  },
+  {
+    "label": "112k_depth80",
+    "target_tokens": 112000,
+    "depth_frac": 0.8,
+    "prompt_tokens": 111453,
+    "completion_tokens": 204,
+    "ttft_s": 92.09,
+    "prefill_tps": 1210.3,
+    "decode_tps": 61.2,
+    "needle": "SIGMA-777177-K9",
+    "needle_found": true,
+    "preview": "SIGMA-777177-K9  The archive is a long, repetitive technical digest spanning many sections, each pairing a primary topic with a secondary note. The dominant themes are: thermal-flu"
+  }
+]
