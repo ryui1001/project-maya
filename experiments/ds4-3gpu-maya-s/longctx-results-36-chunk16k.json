@@ -1,0 +1,41 @@
+[
+  {
+    "label": "32k_depth50",
+    "target_tokens": 32000,
+    "depth_frac": 0.5,
+    "prompt_tokens": 31949,
+    "completion_tokens": 238,
+    "ttft_s": 24.15,
+    "prefill_tps": 1323.2,
+    "decode_tps": 35.4,
+    "needle": "SIGMA-886139-K9",
+    "needle_found": true,
+    "preview": "SIGMA-886139-K9  The archive is a synthetic technical digest cycling through five recurring themes. First, thermal-fluid topology optimization, where Darcy porosity interpolation c"
+  },
+  {
+    "label": "64k_depth50",
+    "target_tokens": 64000,
+    "depth_frac": 0.5,
+    "prompt_tokens": 63692,
+    "completion_tokens": 219,
+    "ttft_s": 43.94,
+    "prefill_tps": 1449.4,
+    "decode_tps": 52.8,
+    "needle": "SIGMA-176891-K9",
+    "needle_found": true,
+    "preview": "SIGMA-176891-K9  The archive is a synthetic technical corpus spanning four recurring domains. First, thermal-fluid topology optimization: Darcy porosity interpolation coupled with "
+  },
+  {
+    "label": "112k_depth80",
+    "target_tokens": 112000,
+    "depth_frac": 0.8,
+    "prompt_tokens": 111494,
+    "completion_tokens": 212,
+    "ttft_s": 80.2,
+    "prefill_tps": 1390.2,
+    "decode_tps": 59.3,
+    "needle": "SIGMA-267038-K9",
+    "needle_found": true,
+    "preview": "SIGMA-267038-K9  The archive is a synthetic technical corpus spanning four recurring themes. First, thermal-fluid topology optimization: Darcy porosity interpolation coupled with B"
+  }
+]

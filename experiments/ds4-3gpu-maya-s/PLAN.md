@@ -228,3 +228,12 @@
   ./maya.sh --plain --config experiments/ds4-3gpu-maya-s/configs/26-ar2-late-part.json
   ```
 - **Untouched Stock Control**: `/home/inui/デスクトップ/interests/local_llm/maya` remains completely unmodified (`v1.1.93`).
+
+### 9.4 Prefill Chunk 16K Sweep (`36-chunk16k`, 2026-12-05)
+
+| Config | CPU Experts (RAM) | Decode med (min–max) | 8K Prefill | 32K Prefill / Decode | 64K Prefill / Decode | 112K Prefill / TTFT / Decode | Needle |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **`33-ar2-fp16` (`chunk=8192`, DEFAULT)** | ~6,949 (~76.8 GB) | **90.7** (53.7–93.8) | **1,006** | 1,241.7 / **42.7** | 1,310.5 / **54.2** | 1,268.1 / 88.2 s / **61.5** | **PASS** |
+| `36-chunk16k` (`chunk=16384`) | 7,361–7,453 (81.3–82.3 GB) | 78.2 (45.7–88.2) | 1,000 | **1,328.2** / 35.5 | **1,454.5** / 53.0 | **1,394.8** / **80.2 s** / 59.6 | **PASS** |
+
+- **Verdict**: Safe (zero OOM, ~24 GB RAM headroom, 3/3 Needle PASS), lifting 64K/112K prefill by +10–11% (`1,455` / `1,395 tok/s`). However, the extra ~5 GB scratch VRAM displaced ~450–500 experts to CPU and cut Decode median by **-12.5 tok/s (-13.8%)**. Keep **`33-ar2-fp16` (`chunk=8192`)** as the default `best-config.json` / `maya-ds4.json`.

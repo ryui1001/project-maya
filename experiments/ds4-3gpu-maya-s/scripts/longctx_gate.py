@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Long-context (32K / 64K / ~115K) speed + needle-in-a-haystack stability gate for Maya-DS4."""
+import argparse
 import json
 import os
 import random
@@ -131,6 +132,10 @@ def run_case(label: str, target_tokens: int, depth_frac: float):
     return res
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--config', default=str(OPT / 'maya-ds4.json'))
+    ap.add_argument('--out', default=str(OPT / 'experiments/ds4-3gpu-maya-s/longctx-results.json'))
+    cli = ap.parse_args()
     env = os.environ.copy()
     env.pop("DISPLAY", None)
     env.pop("WAYLAND_DISPLAY", None)
@@ -139,7 +144,7 @@ def main():
     # Start server using maya-ds4-opt/maya-ds4.json (Phase 1 Winner)
     srv_log = open(OPT / "longctx-server.log", "w")
     proc = subprocess.Popen(
-        [str(OPT / "maya.sh"), "--plain", "--config", str(OPT / "maya-ds4.json")],
+        [str(OPT / "maya.sh"), "--plain", "--config", cli.config],
         cwd=str(OPT),
         env=env,
         stdout=srv_log,
@@ -169,7 +174,7 @@ def main():
                 pass
         srv_log.close()
 
-    out_path = OPT / "experiments/ds4-3gpu-maya-s/longctx-results.json"
+    out_path = Path(cli.out)
     out_path.write_text(json.dumps(results, indent=2, ensure_ascii=False) + "\n")
     print("LONGCTX_GATE_DONE", flush=True)
 
