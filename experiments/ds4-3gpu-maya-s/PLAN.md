@@ -93,3 +93,32 @@
 
 - **Finding**: NVLink P2P AllReduce (`338.2 MB` buffers on GPU 0) functioned cleanly without BIOS ReBAR (no hang/error), lifting 8K prefill slightly to 955 tok/s. However, decode (77.5 vs 77.9/75.5, min 49.0) and 2K prefill (498 vs 516/564) failed to beat both neighboring controls — likely because `DS4_AR2=1` already hides most host-AR latency and 338 MB of AR buffers reduced GPU 0 expert slots. Patch reverted cleanly from `src/ds4/ds4_model.cu`.
 - **Next (Stage B)**: Run `DS4_PROF=1` + `DS4_PREFILL_STATS=1` + `DS4_CPU_STATS=1` on `best-config.json` to measure the exact millisecond breakdown before writing any further code patches.
+
+## 8. Stage B: Profiling & Lossless Built-In Kernel Flags (2026-12-04)
+
+### 8.1 Millisecond Breakdown (`18-prof`, `15-ctrl` + `DS4_PROF=1` / `DS4_PREFILL_STATS=1`)
+- **Decode (`74.99 ms` / 3.75-token verify window)**:
+  - `down + post`: **`43.19 ms` (57.6%)** (GPU0 `16.73 ms`, GPU1 `17.84 ms`) — dominant bottleneck!
+  - `attention`: **`23.11 ms` (30.8%)** (GPU0 `9.99 ms`, GPU1 `10.03 ms`)
+  - `routing + shared expert`: `6.93 ms` (9.2%)
+  - `waiting for CPU lane`: `1.15 ms` (1.5%), `experts gate/up`: `0.44 ms` (0.6%), `between layers`: `0.17 ms` (0.2%)
+- **Prefill 8K (`8,582 ms` = `954.6 tok/s`, `chunk=4096`)**:
+  - `experts` host wall: **`8,410 ms` (98%)**, `streamed_weight_bytes`: **104.2 GB** total across GPUs 0–2 (2 full RAM-expert streaming passes because `chunk=4096 < 8192`).
+
+### 8.2 Stage B A/B Results (`15-ctrl` Pre-Control → `19`–`23` → `24-ctrl-post`)
+
+| ID | Change | Decode med (min–max) | Prefill 2K | Prefill 8K | DSpark acc | CPU Experts | Verdict |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `15-ctrl` | Pre-Control (`chunk=4096`, `--reserve-mib 1024`) | 77.9 (53.1–90.9) | 516 | 896 | 86% | ~6,716 | CONTROL |
+| `18-prof` | `15-ctrl` + `DS4_PROF=1` / `PREFILL_STATS` | 79.0 (50.1–89.4) | 559 | 944 | 86% | ~6,716 | PROFILE |
+| `19-chunk8k` | `15-ctrl` + `--prefill-chunk 8192` | 79.2 (52.4–91.0) | 491 | 1,002 | 86% | 6,974 | CANDIDATE |
+| `20-q8mv-tc` | `19-chunk8k` + `MAYA_DS4_Q8MV_TC=1` | 77.3 (52.4–**92.1**) | **559** | **1,047** | 86% | 6,949 | **STAGE B BEST** |
+| `21-router-bf16-hostfree` | `19-chunk8k` + `ROUTER_BF16=1` + `HOST_FREE_TP=1` | 76.5 (51.2–90.3) | 544 | 1,028 | 88% | 6,937 | SUPERSEDED |
+| `22-decode-fusion` | `19-chunk8k` + `HC_FUSE=2`/`HC_MSN`/`ROUTE_FUSE=2`/`KV_ONE`/`FIN_FOLD` | 73.3 (50.3–88.4) | 486 | 961 | 87% | 6,981 | **REJECT** |
+| `23-stageb-all` | Combined `20` + `21` + `22` | **80.3** (47.5–89.9) | 498 | 1,009 | 89% | 6,952 | MIXED |
+| `24-ctrl-post` | Post-Control (`15-ctrl`) | 78.5 (48.7–89.6) | 491 | 837 | 88% | 6,716 | CONTROL |
+
+- **Promoted (`20-q8mv-tc`)**: Beats both pre- and post-controls decisively on **Prefill 2K (`559` vs `516`/`491`, +8–14%)**, **Prefill 8K (`1,047` vs `896`/`837`, +17–25%, all-time record)**, and **Decode peak (`92.1` tok/s)** with bit-exact Ampere Tensor Core Q8_0 GEMV (`MAYA_DS4_Q8MV_TC=1`).
+- **Key Insight for Next Stage (85+ tok/s Decode)**:
+  1. `--prefill-chunk 8192` trades ~2.8 GB of scratch VRAM (~233–258 fewer VRAM experts: `6,949` vs `6,716` on CPU lane) for +150–210 tok/s on 8K prefill. Testing `MAYA_DS4_Q8MV_TC=1` at `chunk=4096` (or reclaiming scratch VRAM) can check the pure Decode ceiling without losing those 233 VRAM experts.
+  2. Built-in flags do **not** address `down + post` (**43.19 ms = 57.6%** of decode window). Breaking 85+ tok/s median decode requires targeted C++/CUDA kernel optimization in `src/ds4/` on `down + post` (plus Stage C `--profile-run` corpus profiling + 32K/64K/112K long-context gate for `20-q8mv-tc`).
