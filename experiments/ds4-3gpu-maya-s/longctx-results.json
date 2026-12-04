@@ -1,0 +1,41 @@
+[
+  {
+    "label": "32k_depth50",
+    "target_tokens": 32000,
+    "depth_frac": 0.5,
+    "prompt_tokens": 31948,
+    "completion_tokens": 225,
+    "ttft_s": 34.64,
+    "prefill_tps": 922.2,
+    "decode_tps": 38.8,
+    "needle": "SIGMA-196925-K9",
+    "needle_found": true,
+    "preview": "SIGMA-196925-K9  The archive is a technical log of optimization and performance-engineering themes spanning four main areas. First, thermal-fluid topology optimization uses Darcy p"
+  },
+  {
+    "label": "64k_depth50",
+    "target_tokens": 64000,
+    "depth_frac": 0.5,
+    "prompt_tokens": 63718,
+    "completion_tokens": 211,
+    "ttft_s": 69.63,
+    "prefill_tps": 915.1,
+    "decode_tps": 55.0,
+    "needle": "SIGMA-483010-K9",
+    "needle_found": true,
+    "preview": "SIGMA-483010-K9  The archive is a synthetic technical corpus spanning five recurring themes. Thermal-fluid topology optimization concerns Darcy porosity interpolation, Brinkman pen"
+  },
+  {
+    "label": "112k_depth80",
+    "target_tokens": 112000,
+    "depth_frac": 0.8,
+    "prompt_tokens": 111561,
+    "completion_tokens": 208,
+    "ttft_s": 160.68,
+    "prefill_tps": 694.3,
+    "decode_tps": 57.3,
+    "needle": "SIGMA-226886-K9",
+    "needle_found": true,
+    "preview": "SIGMA-226886-K9  The archive is a synthetic technical corpus spanning five recurring themes. First, thermal-fluid topology optimization, where Darcy porosity interpolation couples "
+  }
+]

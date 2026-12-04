@@ -71,3 +71,14 @@
   - Prefill 2K: `443 -> 537 tok/s` (**+21.2%**, peak **575 tok/s**)
   - Prefill 8K: `880 -> 918 tok/s` (**+4.3%**, peak **923 tok/s**)
 - **No BIOS changes required** (ReBAR/Above 4G Decoding remains a future bonus lever when physical BIOS access is available).
+
+## 6. Long-Context Stability & Speed Gate (32K / 64K / 112K, 2026-12-04)
+
+- **Critical Stability Fix Caught by Gate**: Without `--reserve-mib`, 82K+ context hit `ds4 gguf set_gate_up: out of memory` / `64 MB scratch failed` because TP=2 auto-shares left only 0.3 GB free VRAM. Adding `--reserve-mib 1024` eliminated all OOMs cleanly.
+- **Gate Results (`13-numa4-tp-indextc-router2` + `--reserve-mib 1024`, thinking off, greedy, zero prefix reuse)**:
+
+| Case | Exact Prompt Tokens | TTFT | Prefill (engine) | Decode (prose ~210 tok) | CPU Lane | Needle Match |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `32k_depth50` | 31,948 | 34.6 s | **924.6 tok/s** | 39.0 tok/s (cold) | 0.2% | **PASS** |
+| `64k_depth50` | 63,718 | 69.6 s | **917.1 tok/s** | **55.3 tok/s** | 0.0% | **PASS** |
+| `112k_depth80` | 111,561 | 160.7 s | **695.5 tok/s** | **57.6 tok/s** | 0.0% | **PASS** |
