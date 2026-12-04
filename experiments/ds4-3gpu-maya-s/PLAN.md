@@ -40,6 +40,9 @@
 | `09-dspark8` | 2026-12-04 | `DS4_DSPARK_MAX=8` | 60.0 (40.6–69.8) | 443 | 892 | 86% | — | REJECT | Peak 69.8 but median 60.0 < 62.6 |
 | `10-indextc-router2` | 2026-12-04 | `DS4_INDEX_TC=1` + `DS4_ROUTER_ROWS=2` | 62.2 (42.1–72.7) | **474** | **897** | 86% | — | **WIN (PREFILL)** | 2K +6.0%, 8K +1.7%, decode peak 72.7 |
 | `11-chunk8k-ringauto` | 2026-12-04 | `--prefill-chunk 8192` + `DS4_RING_MB=auto` | 57.5 (38.7–64.6) | 389 | 899 | 85% | — | REJECT | Larger ring reduced VRAM expert slots |
+| `12-numa4-indextc-router2` | 2026-12-04 | `DS4_COPY_NUMA=4` + `DS4_INDEX_TC=1` + `DS4_ROUTER_ROWS=2` | 69.9 (51.5–88.7) | 414 | 849 | 86% | 4 NUMA + TC | SUPERSEDED | 88.7 peak, but prefill below TP=2 |
+| `13-numa4-tp-indextc-router2` | 2026-12-04 | `DS4_COPY_NUMA=4` + `MAYA_DS4_TP_GGUF_UNEVEN=1` + `DS4_INDEX_TC=1` + `DS4_ROUTER_ROWS=2` | **78.5** (**52.9–93.0**) | **537** | **918** | 85% | TP=2 + 4 NUMA + TC | **PHASE 1 BEST** | Beats pre & post controls on EVERY metric (+28% decode, +21% 2K, +4.3% 8K) |
+| `14-ctrl-post` | 2026-12-04 | Post-control (`05-ctrl-clean-profile`) | 60.0 (40.1–68.4) | 439 | 878 | 86% | 2 NUMA | CONTROL | Confirms no drift; brackets `13` cleanly |
 
 
 ### Measurement Finding (2026-12-04)
@@ -59,3 +62,12 @@
 - [ ] Profile dominant decode/prefill bottlenecks (`maya-bench` timings + `nsys` / CUDA events).
 - [ ] Evaluate NVLink (`NV4`) P2P activation transfer between GPU 0 and GPU 1 (layers 13->14 boundary).
 - [ ] Evaluate 4-NUMA-node aware CPU expert placement / thread pinning on EPYC 7402P.
+
+## 5. Phase 1 Status (Completed 2026-12-04)
+
+- **Phase 1 Winner (`13-numa4-tp-indextc-router2`)** promoted to `best-config.json` and `maya-ds4-opt/maya-ds4.json`.
+- **Gain vs Control Average (`05-ctrl` & `14-ctrl-post`)**:
+  - Decode median: `61.3 -> 78.5 tok/s` (**+28.1%**, peak **93.0 tok/s**, min **52.9 tok/s**)
+  - Prefill 2K: `443 -> 537 tok/s` (**+21.2%**, peak **575 tok/s**)
+  - Prefill 8K: `880 -> 918 tok/s` (**+4.3%**, peak **923 tok/s**)
+- **No BIOS changes required** (ReBAR/Above 4G Decoding remains a future bonus lever when physical BIOS access is available).

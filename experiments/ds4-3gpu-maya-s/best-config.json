@@ -1,25 +1,12 @@
 {
-  "id": "08-numa4",
+  "id": "13-numa4-tp-indextc-router2",
   "base_version": "v1.1.93",
-  "gpu": [
-    0,
-    1,
-    2
-  ],
-  "args": [
-    "--max-context",
-    "131072",
-    "--tp",
-    "2",
-    "--dspark",
-    "on",
-    "--ablate-default",
-    "off",
-    "--expert-profile",
-    "data/expert-profile-ds4.bin",
-    "--profile-readonly"
-  ],
+  "gpu": [0, 1, 2],
+  "args": ["--max-context", "131072", "--tp", "2", "--dspark", "on", "--ablate-default", "off", "--expert-profile", "data/expert-profile-ds4.bin", "--profile-readonly"],
   "env": {
-    "DS4_COPY_NUMA": "4"
+    "DS4_COPY_NUMA": "4",
+    "MAYA_DS4_TP_GGUF_UNEVEN": "1",
+    "DS4_INDEX_TC": "1",
+    "DS4_ROUTER_ROWS": "2"
   }
 }
