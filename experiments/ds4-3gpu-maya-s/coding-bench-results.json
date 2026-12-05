@@ -1,0 +1,54 @@
+[
+  {
+    "label": "1_new_impl_python",
+    "reasoning_effort": "off",
+    "prompt_tokens": 88,
+    "completion_tokens": 1024,
+    "ttft_s": 1.2,
+    "tt_answer_s": 1.2,
+    "total_s": 12.61,
+    "prefill_tps": 73.2,
+    "decode_tps": 89.6,
+    "reasoning_chars": 0,
+    "content_chars": 3882
+  },
+  {
+    "label": "2_refactor_4k_ctx",
+    "reasoning_effort": "off",
+    "prompt_tokens": 12170,
+    "completion_tokens": 1024,
+    "ttft_s": 13.81,
+    "tt_answer_s": 13.81,
+    "total_s": 23.76,
+    "prefill_tps": 881.5,
+    "decode_tps": 102.8,
+    "reasoning_chars": 0,
+    "content_chars": 3968
+  },
+  {
+    "label": "3_followup_kv_reuse",
+    "reasoning_effort": "off",
+    "prompt_tokens": 13224,
+    "completion_tokens": 768,
+    "ttft_s": 0.28,
+    "tt_answer_s": 0.28,
+    "total_s": 8.11,
+    "prefill_tps": 46654.7,
+    "decode_tps": 98.0,
+    "reasoning_chars": 0,
+    "content_chars": 2957
+  },
+  {
+    "label": "4_cuda_bugfix_think_med",
+    "reasoning_effort": "medium",
+    "prompt_tokens": 312,
+    "completion_tokens": 1536,
+    "ttft_s": 2.26,
+    "tt_answer_s": 21.34,
+    "total_s": 21.34,
+    "prefill_tps": 137.9,
+    "decode_tps": 80.5,
+    "reasoning_chars": 5399,
+    "content_chars": 0
+  }
+]

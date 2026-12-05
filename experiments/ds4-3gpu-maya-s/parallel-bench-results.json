@@ -1,0 +1,98 @@
+{
+  "benchmarks": [
+    {
+      "concurrency": 1,
+      "wall_s": 6.66,
+      "total_tokens": 512,
+      "aggregate_tps": 76.9,
+      "avg_user_tps": 88.1,
+      "min_user_tps": 88.1,
+      "max_user_tps": 88.1,
+      "avg_ttft_s": 0.81,
+      "items": [
+        {
+          "idx": 0,
+          "prompt_tokens": 36,
+          "completion_tokens": 512,
+          "ttft_s": 0.81,
+          "wall_s": 6.61,
+          "user_tps": 88.1
+        }
+      ]
+    },
+    {
+      "concurrency": 2,
+      "wall_s": 10.28,
+      "total_tokens": 1024,
+      "aggregate_tps": 99.6,
+      "avg_user_tps": 55.8,
+      "min_user_tps": 53.1,
+      "max_user_tps": 58.4,
+      "avg_ttft_s": 0.47,
+      "items": [
+        {
+          "idx": 0,
+          "prompt_tokens": 36,
+          "completion_tokens": 512,
+          "ttft_s": 0.29,
+          "wall_s": 9.04,
+          "user_tps": 58.4
+        },
+        {
+          "idx": 1,
+          "prompt_tokens": 35,
+          "completion_tokens": 512,
+          "ttft_s": 0.66,
+          "wall_s": 10.28,
+          "user_tps": 53.1
+        }
+      ]
+    },
+    {
+      "concurrency": 4,
+      "wall_s": 20.1,
+      "total_tokens": 2048,
+      "aggregate_tps": 101.9,
+      "avg_user_tps": 26.6,
+      "min_user_tps": 26.0,
+      "max_user_tps": 27.2,
+      "avg_ttft_s": 0.75,
+      "items": [
+        {
+          "idx": 0,
+          "prompt_tokens": 36,
+          "completion_tokens": 512,
+          "ttft_s": 0.9,
+          "wall_s": 20.1,
+          "user_tps": 26.6
+        },
+        {
+          "idx": 1,
+          "prompt_tokens": 35,
+          "completion_tokens": 512,
+          "ttft_s": 0.28,
+          "wall_s": 19.94,
+          "user_tps": 26.0
+        },
+        {
+          "idx": 2,
+          "prompt_tokens": 35,
+          "completion_tokens": 512,
+          "ttft_s": 0.6,
+          "wall_s": 19.94,
+          "user_tps": 26.4
+        },
+        {
+          "idx": 3,
+          "prompt_tokens": 33,
+          "completion_tokens": 512,
+          "ttft_s": 1.23,
+          "wall_s": 20.04,
+          "user_tps": 27.2
+        }
+      ]
+    }
+  ],
+  "concurrent_check_rc": 0,
+  "concurrent_check_out": "concurrent_check: 4 conversations at once, 1 round(s), 2 turn(s) each, model deepseek-v4.1-flash, seed 561138036\n  round 1 client 1: code BM-5497, ok (16.1 s)\n  round 1 client 2: code BK-4512, ok (18.2 s)\n  round 1 client 3: code SE-1205, ok (18.2 s)\n  round 1 client 4: code TW-9987, ok (18.1 s)\n  round 1: 18.2 s\nconcurrent_check: 4 of 4 ok, 0 leaked another client's code, 0 missed their own, 0 failed"
+}

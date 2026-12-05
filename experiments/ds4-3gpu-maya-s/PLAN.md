@@ -237,3 +237,20 @@
 | `36-chunk16k` (`chunk=16384`) | 7,361–7,453 (81.3–82.3 GB) | 78.2 (45.7–88.2) | 1,000 | **1,328.2** / 35.5 | **1,454.5** / 53.0 | **1,394.8** / **80.2 s** / 59.6 | **PASS** |
 
 - **Verdict**: Safe (zero OOM, ~24 GB RAM headroom, 3/3 Needle PASS), lifting 64K/112K prefill by +10–11% (`1,455` / `1,395 tok/s`). However, the extra ~5 GB scratch VRAM displaced ~450–500 experts to CPU and cut Decode median by **-12.5 tok/s (-13.8%)**. Keep **`33-ar2-fp16` (`chunk=8192`)** as the default `best-config.json` / `maya-ds4.json`.
+
+### 9.5 Real-World Coding & 256K Concurrency Benchmarks (2026-12-05)
+
+- **Real-World Coding Tasks (`33-ar2-fp16`, 128K)**:
+  - New Python TTL-LRU implementation (1,024 tok, Thinking OFF): **89.7 tok/s** (TTFT 1.20 s)
+  - Existing 12K-token repo refactor (1,024 tok, Thinking OFF): **102.9 tok/s** (Prefill 915 tok/s, Prompt Lookup 72/90)
+  - 2nd-turn follow-up pytest (13,224 tok ctx, 13,193 reused): **98.1 tok/s** (TTFT **0.28 s**)
+  - CUDA bug diagnosis (1,536 tok, Thinking `medium`): **80.5 tok/s**
+- **256K + `--parallel 4` Concurrency & Isolation (`37-256k-par4`: `--max-context 262144`, `--parallel 4`, `--reserve-mib 1280`, KV cache only `2.36 GB` total across 3 GPUs, RAM experts `79.0 GB`)**:
+
+| Concurrency | Per-User Decode (avg / min–max) | Aggregate Throughput | Avg TTFT | Wall Time (512 tok/req) |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **88.1 tok/s** | 76.9 tok/s (incl. TTFT) | 0.81 s | 6.66 s (512 tok) |
+| **2** | **55.8 tok/s** (53.1–58.4) | **99.6 tok/s** (+29.5%) | **0.47 s** | 10.28 s (1,024 tok) |
+| **4** | **26.6 tok/s** (26.0–27.2) | **101.9 tok/s** (+32.5%) | 0.75 s | 20.10 s (2,048 tok) |
+
+- **State Isolation (`tools/ds4/concurrent_check.py --clients 4 --rounds 1 --turns 2 --strict`)**: **4/4 PASS (`rc=0`, 0 leaks, 0 missed, 0 failed)**.
