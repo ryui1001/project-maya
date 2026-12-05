@@ -4,7 +4,7 @@
   "--pack",
   "/home/inui/デスクトップ/interests/local_llm/maya-models/DeepSeek-V4.1-Flash-1017-GGUF/Maya-S/maya-ds4",
   "--max-context",
-  "131072",
+  "262144",
   "--tp",
   "2",
   "--ablate",
@@ -14,12 +14,14 @@
   "--dspark",
   "on",
   "--reserve-mib",
-  "1024",
+  "1280",
   "--expert-profile",
   "/home/inui/デスクトップ/interests/local_llm/maya-ds4-opt/data/expert-profile-ds4.bin",
   "--profile-readonly",
   "--prefill-chunk",
-  "8192"
+  "8192",
+  "--parallel",
+  "2"
  ],
  "cwd": "/home/inui/デスクトップ/interests/local_llm/maya-ds4-opt",
  "tokenizer": "/home/inui/デスクトップ/interests/local_llm/maya-models/DeepSeek-V4.1-Flash-1017-GGUF/Maya-S/maya-ds4/tokenizer",
@@ -68,5 +70,6 @@
   "MAYA_DS4_AR2_DECODE": "2",
   "MAYA_DS4_MOE_LATE_PART": "1",
   "MAYA_DS4_LATE_POST": "1"
- }
+ },
+ "thinking_budget": 32768
 }

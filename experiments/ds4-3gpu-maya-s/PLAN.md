@@ -254,3 +254,7 @@
 | **4** | **26.6 tok/s** (26.0–27.2) | **101.9 tok/s** (+32.5%) | 0.75 s | 20.10 s (2,048 tok) |
 
 - **State Isolation (`tools/ds4/concurrent_check.py --clients 4 --rounds 1 --turns 2 --strict`)**: **4/4 PASS (`rc=0`, 0 leaks, 0 missed, 0 failed)**.
+
+### 9.6 Standard Production Config (`38-prod-256k-par2` → `maya-ds4.json`, 2026-12-05)
+- Promoted **`38-prod-256k-par2.json`** (`33-ar2-fp16` + `--max-context 262144` + `--parallel 2` + `--reserve-mib 1280` + `thinking_budget: 32768`) as the default `maya-ds4.json` and `best-config.json`.
+- Provides two independent 256K conversations (~1.18 GB total KV cache across 3 GPUs), ~89–90 tok/s single-user decode, ~55.8 tok/s per-user / ~99.6 tok/s aggregate at 2-way concurrency, and 1,240–1,310 tok/s long-context prefill.
